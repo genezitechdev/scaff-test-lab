@@ -1,0 +1,34 @@
+name: Compatibility probes
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.repository.private == false
+    name: Probe - ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            python: python3
+          - os: windows-2022
+            python: python
+          - os: macos-15
+            python: python3
+    env:
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Runtime
+        run: ${{ matrix.python }} -c "import sys, platform; print(sys.version, platform.platform()); assert sys.version_info >= (3,11)"
+      - name: Synthetic compatibility tests
+        run: ${{ matrix.python }} -B -m unittest discover -s tests -v
